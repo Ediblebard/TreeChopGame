@@ -1,6 +1,5 @@
-
-using UnityEngine;
 using TMPro;
+using UnityEngine;
 
 public class PlayerHUD : MonoBehaviour
 {
@@ -8,22 +7,22 @@ public class PlayerHUD : MonoBehaviour
     [SerializeField] private PlayerInventory inventory;
     [SerializeField] private PlayerWallet wallet;
 
+    [Header("Item Definitions")]
+    [SerializeField] private ItemDefinition logItem;
+    [SerializeField] private ItemDefinition plankItem;
+
     [Header("UI References")]
     [SerializeField] private TMP_Text logCountText;
+    [SerializeField] private TMP_Text plankCountText;
     [SerializeField] private TMP_Text moneyText;
 
     private void OnEnable()
     {
-        if (inventory == null || wallet == null ||
-            logCountText == null || moneyText == null)
-        {
-            Debug.LogError("PlayerHUD references are missing!", this);
-            enabled = false;
-            return;
-        }
+        if (inventory != null)
+            inventory.OnInventoryChanged += RefreshHUD;
 
-        inventory.OnInventoryChanged += RefreshHUD;
-        wallet.OnBalanceChanged += RefreshHUD;
+        if (wallet != null)
+            wallet.OnBalanceChanged += RefreshHUD;
 
         RefreshHUD();
     }
@@ -39,7 +38,15 @@ public class PlayerHUD : MonoBehaviour
 
     private void RefreshHUD()
     {
-        logCountText.text = $"Logs: {inventory.LogCount:N0}";
+        if (inventory == null || wallet == null)
+            return;
+
+        logCountText.text =
+            $"Logs: {inventory.GetCount(logItem):N0}";
+
+        plankCountText.text =
+            $"Planks: {inventory.GetCount(plankItem):N0}";
+
         moneyText.text = $"$ {wallet.Balance:N0}";
     }
 }

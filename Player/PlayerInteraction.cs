@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -6,12 +5,13 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(PlayerInventory), typeof(PlayerWallet))]
 public class PlayerInteraction : MonoBehaviour
 {
-    [Header("References")]
-    [SerializeField] private Camera playerCamera;
-
     [Header("Interaction Settings")]
+    [SerializeField] private Camera playerCamera;
     [SerializeField] private float interactionRange = 4f;
     [SerializeField] private int chopDamage = 1;
+
+    [Header("UI References")]
+    [SerializeField] private WorkbenchUI workbenchUI;
 
     private PlayerInventory inventory;
     private PlayerWallet wallet;
@@ -24,6 +24,9 @@ public class PlayerInteraction : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (workbenchUI != null && workbenchUI.BlocksWorldInput)
+            return;
+
         if (Cursor.lockState != CursorLockMode.Locked)
             return;
 
@@ -51,8 +54,7 @@ public class PlayerInteraction : MonoBehaviour
         Debug.DrawRay(
             ray.origin,
             ray.direction * interactionRange,
-            Color.red,
-            1f
+            Color.red
         );
 
         return Physics.Raycast(
@@ -72,9 +74,7 @@ public class PlayerInteraction : MonoBehaviour
         Tree tree = hit.collider.GetComponentInParent<Tree>();
 
         if (tree != null)
-        {
             tree.Chop(chopDamage);
-        }
     }
 
     private void Interact()
@@ -87,6 +87,17 @@ public class PlayerInteraction : MonoBehaviour
         if (log != null)
         {
             log.Collect(inventory);
+            return;
+        }
+
+        Workbench workbench =
+            hit.collider.GetComponentInParent<Workbench>();
+
+        if (workbench != null)
+        {
+            if (workbenchUI != null)
+                workbenchUI.Open(workbench.Recipe);
+
             return;
         }
 

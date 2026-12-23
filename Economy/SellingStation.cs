@@ -1,9 +1,8 @@
-
 using UnityEngine;
 
 public class SellingStation : MonoBehaviour
 {
-    [SerializeField, Min(1)] private int pricePerLog = 5;
+    [SerializeField] private ItemDefinition[] acceptedItems;
 
     public void SellAll(
         PlayerInventory inventory,
@@ -12,23 +11,37 @@ public class SellingStation : MonoBehaviour
         if (inventory == null || wallet == null)
             return;
 
-        int logsToSell = inventory.LogCount;
+        long totalEarnings = 0;
 
-        if (logsToSell == 0)
+        foreach (ItemDefinition item in acceptedItems)
         {
-            Debug.Log("No logs to sell!");
-            return;
+            if (item == null || item.SellPrice <= 0)
+                continue;
+
+            int quantity = inventory.GetCount(item);
+
+            if (quantity <= 0)
+                continue;
+
+            if (inventory.TryRemove(item, quantity))
+            {
+                long earnings = (long)quantity * item.SellPrice;
+                totalEarnings += earnings;
+
+                Debug.Log(
+                    $"Sold {quantity} {item.ItemName}(s) " +
+                    $"for ${earnings:N0}!"
+                );
+            }
         }
 
-        long earnings = (long)logsToSell * pricePerLog;
-
-        if (inventory.TryRemoveLogs(logsToSell))
+        if (totalEarnings > 0)
         {
-            wallet.AddMoney(earnings);
-
-            Debug.Log(
-                $"Sold {logsToSell} log(s) for ${earnings:N0}!"
-            );
+            wallet.AddMoney(totalEarnings);
+        }
+        else
+        {
+            Debug.Log("No accepted items to sell!");
         }
     }
 }
